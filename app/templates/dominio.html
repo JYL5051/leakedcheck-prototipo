@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}{{ dominio.nombre }}{% endblock %}
+{% block contenido %}
+<h1>Dominio {{ dominio.nombre }}</h1>
+
+<div class="tarjeta">
+  <h2>Añadir correos a monitorizar</h2>
+  <form method="post" action="{{ url_for('web.crear_correos', dominio_id=dominio.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <p><label>Uno por línea (deben pertenecer a @{{ dominio.nombre }})<br>
+      <textarea name="correos" rows="4" placeholder="ana@{{ dominio.nombre }}&#10;luis@{{ dominio.nombre }}"></textarea></label></p>
+    <button type="submit">Añadir</button>
+  </form>
+</div>
+
+<div class="tarjeta">
+  <div class="fila" style="align-items:center;margin-bottom:.8rem;">
+    <h2 style="margin:0;">Correos monitorizados ({{ dominio.correos|length }})</h2>
+    {% if dominio.correos %}
+    <form method="post" action="{{ url_for('web.consultar_dominio', dominio_id=dominio.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button type="submit">Consultar todo el dominio</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if dominio.correos %}
+  <table>
+    <tr><th>Correo</th><th>Última consulta</th><th>Exposiciones</th><th>Acciones</th></tr>
+    {% for c in dominio.correos %}
+    <tr>
+      <td>{{ c.direccion }}</td>
+      <td>{{ c.ultima_consulta|fecha_hora }}</td>
+      <td>{% if c.exposiciones %}<span class="etiqueta sev-alta">{{ c.exposiciones|length }}</span>{% else %}0{% endif %}</td>
+      <td class="acciones">
+        <form method="post" action="{{ url_for('web.consultar_correo', correo_id=c.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="secundario">Consultar ahora</button>
+        </form>
+        <form method="post" action="{{ url_for('web.eliminar_correo', correo_id=c.id) }}"
+              onsubmit="return confirm('¿Dejar de monitorizar {{ c.direccion }}?');">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="peligro">Eliminar</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="vacio">Este dominio todavía no tiene correos.</p>
+  {% endif %}
+</div>
+<p><a href="{{ url_for('web.dominios') }}">← Volver a dominios</a></p>
+{% endblock %}

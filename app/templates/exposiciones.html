@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Exposiciones{% endblock %}
+{% block contenido %}
+<h1>Exposiciones detectadas</h1>
+<div class="tarjeta">
+  {% if exposiciones %}
+  <table>
+    <tr><th>Correo</th><th>Brecha</th><th>Fecha de la brecha</th><th>Datos expuestos</th><th>Severidad</th><th>Detectada</th></tr>
+    {% for e in exposiciones %}
+    <tr>
+      <td>{{ e.correo.direccion }}</td>
+      <td>{{ e.brecha }}</td>
+      <td>{{ e.fecha_brecha|fecha }}</td>
+      <td>{{ e.datos_expuestos }}</td>
+      <td><span class="etiqueta sev-{{ e.severidad }}">{{ e.severidad }}</span></td>
+      <td>{{ e.detectada|fecha_hora }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="vacio">No se ha detectado ninguna exposición. Registra correos y lanza una consulta.</p>
+  {% endif %}
+</div>
+{% endblock %}
