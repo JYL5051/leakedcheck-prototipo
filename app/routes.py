@@ -4,7 +4,8 @@ from functools import wraps
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
-from .models import Administrador, Correo, Dominio, Exposicion, db
+from .models import Administrador, Correo, Dominio, Exposicion, HistorialEstado, db
+from .notifier import RECOMENDACIONES
 from .scanner import consultar_correos, consultar_todos
 
 web = Blueprint("web", __name__)
@@ -155,3 +156,34 @@ def consultar_todo():
 def exposiciones():
     lista = Exposicion.query.order_by(Exposicion.detectada.desc()).all()
     return render_template("exposiciones.html", exposiciones=lista)
+
+
+# --- Gestión de incidencias (RF-06) -----------------------------------------
+NOMBRE_ESTADO = {"pendiente": "Pendiente", "en_curso": "En curso", "resuelta": "Resuelta"}
+
+
+@web.get("/exposiciones/<int:exposicion_id>")
+@login_requerido
+def ver_exposicion(exposicion_id):
+    return render_template("exposicion.html", e=db.get_or_404(Exposicion, exposicion_id),
+                           estados=NOMBRE_ESTADO, recomendaciones=RECOMENDACIONES)
+
+
+@web.post("/exposiciones/<int:exposicion_id>/estado")
+@login_requerido
+def cambiar_estado(exposicion_id):
+    """Cambia el estado de una incidencia y lo registra en el historial."""
+    exp = db.get_or_404(Exposicion, exposicion_id)
+    nuevo = request.form.get("estado", "")
+    comentario = request.form.get("comentario", "").strip()[:500]
+    if nuevo not in Exposicion.ESTADOS:
+        flash("Estado no válido.", "error")
+    elif nuevo == exp.estado and not comentario:
+        flash("La incidencia ya estaba en ese estado; no se ha registrado ningún cambio.", "error")
+    else:
+        db.session.add(HistorialEstado(exposicion=exp, estado_anterior=exp.estado, estado_nuevo=nuevo,
+                                       comentario=comentario, administrador=session.get("admin_usuario", "?")))
+        exp.estado = nuevo
+        db.session.commit()
+        flash(f"Incidencia actualizada a «{NOMBRE_ESTADO[nuevo]}».", "ok")
+    return redirect(url_for("web.ver_exposicion", exposicion_id=exp.id))

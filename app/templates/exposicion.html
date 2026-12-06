@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Incidencia #{{ e.id }}{% endblock %}
+{% block contenido %}
+<h1>Incidencia #{{ e.id }}: {{ e.correo.direccion }}
+  <span class="etiqueta est-{{ e.estado }}">{{ estados[e.estado] }}</span></h1>
+
+<div class="tarjeta">
+  <h2>Datos de la exposición</h2>
+  <table>
+    <tr><th style="width:220px">Correo afectado</th><td>{{ e.correo.direccion }}</td></tr>
+    <tr><th>Dominio</th><td><a href="{{ url_for('web.ver_dominio', dominio_id=e.correo.dominio_id) }}">{{ e.correo.dominio.nombre }}</a></td></tr>
+    <tr><th>Brecha</th><td>{{ e.brecha }}</td></tr>
+    <tr><th>Fecha de la brecha</th><td>{{ e.fecha_brecha|fecha }}</td></tr>
+    <tr><th>Datos expuestos</th><td>{{ e.datos_expuestos }}</td></tr>
+    <tr><th>Severidad</th><td><span class="etiqueta sev-{{ e.severidad }}">{{ e.severidad }}</span></td></tr>
+    <tr><th>Detectada por LeakedCheck</th><td>{{ e.detectada|fecha_hora }}</td></tr>
+    <tr><th>Alerta por correo</th><td>{% if e.alertada %}<span class="etiqueta est-resuelta">Enviada</span>{% else %}<span class="etiqueta est-pendiente">Pendiente</span>{% endif %}</td></tr>
+  </table>
+</div>
+
+<div class="tarjeta">
+  <h2>Acciones recomendadas</h2>
+  <ul>{% for r in recomendaciones %}<li>{{ r }}</li>{% endfor %}</ul>
+</div>
+
+<div class="tarjeta">
+  <h2>Actualizar el estado de la incidencia</h2>
+  <form method="post" action="{{ url_for('web.cambiar_estado', exposicion_id=e.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <p><label>Nuevo estado<br>
+      <select name="estado" style="padding:.45rem;border-radius:6px;border:1px solid var(--borde);font:inherit">
+        {% for clave, nombre in estados.items() %}
+        <option value="{{ clave }}" {% if clave == e.estado %}selected{% endif %}>{{ nombre }}</option>
+        {% endfor %}
+      </select></label></p>
+    <p><label>Comentario (opcional)<br>
+      <textarea name="comentario" rows="3" maxlength="500" placeholder="Ej.: contraseña cambiada y doble factor activado"></textarea></label></p>
+    <button type="submit">Guardar</button>
+  </form>
+</div>
+
+<div class="tarjeta">
+  <h2>Historial de la incidencia</h2>
+  <table>
+    <tr><th>Fecha</th><th>Cambio</th><th>Administrador</th><th>Comentario</th></tr>
+    {% for h in e.historial %}
+    <tr>
+      <td>{{ h.fecha|fecha_hora }}</td>
+      <td><span class="etiqueta est-{{ h.estado_anterior }}">{{ estados[h.estado_anterior] }}</span> →
+          <span class="etiqueta est-{{ h.estado_nuevo }}">{{ estados[h.estado_nuevo] }}</span></td>
+      <td>{{ h.administrador }}</td>
+      <td>{{ h.comentario or "—" }}</td>
+    </tr>
+    {% endfor %}
+    <tr>
+      <td>{{ e.detectada|fecha_hora }}</td>
+      <td><span class="etiqueta est-pendiente">Pendiente</span> (detección)</td>
+      <td>LeakedCheck</td>
+      <td>Exposición detectada en la consulta a la fuente de inteligencia de amenazas.</td>
+    </tr>
+  </table>
+</div>
+<p><a href="{{ url_for('web.exposiciones') }}">← Volver a exposiciones</a></p>
+{% endblock %}
