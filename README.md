@@ -30,6 +30,11 @@ Después, abrir:
 |---|---|---|---|
 | 1 | Base Docker, acceso del administrador, dominios y correos, consulta a HIBP y registro de exposiciones | RF-01 a RF-04 | ✅ |
 | 2 | Alertas por correo electrónico (un correo por consulta, con reintento si falla el SMTP) | RF-05 | ✅ |
-| 3 | Panel con historial y estado de las incidencias | RF-06 | ⏳ |
+| 3 | Panel de resumen, historial con filtros y gestión del estado de cada incidencia con registro auditable | RF-06 | ✅ |
+
+## Datos de demostración (modo `mock`)
+
+En modo simulado, los correos cuyo nombre empieza por `filtrado` o `pwned` (p. ej. `filtrado1@empresa.com`) aparecen siempre en brechas.
+El resto se comporta de forma determinista: el mismo correo devuelve siempre el mismo resultado. Todas las brechas del catálogo simulado son ficticias.
 
 El tutorial completo de despliegue se encuentra en el repositorio del grupo (`pgpi-2627-grupo16`).

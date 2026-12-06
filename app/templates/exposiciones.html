@@ -1,8 +1,39 @@
 {% extends "base.html" %}
 {% block titulo %}Exposiciones{% endblock %}
 {% block contenido %}
-<h1>Exposiciones detectadas</h1>
+<h1>Historial de exposiciones</h1>
+
 <div class="tarjeta">
+  <form method="get" class="fila">
+    <label>Estado<br>
+      <select name="estado">
+        <option value="">Todos</option>
+        {% for v, n in [('abiertas','Abiertas (no resueltas)'),('pendiente','Pendiente'),('en_curso','En curso'),('resuelta','Resuelta')] %}
+        <option value="{{ v }}" {% if filtros.estado == v %}selected{% endif %}>{{ n }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Severidad<br>
+      <select name="severidad">
+        <option value="">Todas</option>
+        {% for v in ['alta','media','baja'] %}
+        <option value="{{ v }}" {% if filtros.severidad == v %}selected{% endif %}>{{ v|capitalize }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Dominio<br>
+      <select name="dominio">
+        <option value="">Todos</option>
+        {% for d in dominios %}
+        <option value="{{ d.id }}" {% if filtros.dominio == d.id|string %}selected{% endif %}>{{ d.nombre }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Correo contiene<br><input type="text" name="q" value="{{ filtros.q }}" placeholder="pedro"></label>
+    <button type="submit">Filtrar</button>
+    <a class="boton" style="background:#5b6475" href="{{ url_for('web.exposiciones') }}">Limpiar</a>
+  </form>
+</div>
+
+<div class="tarjeta">
+  <p style="margin-top:0">{{ exposiciones|length }} exposición(es) encontrada(s).</p>
   {% if exposiciones %}
   <table>
     <tr><th>Correo</th><th>Brecha</th><th>Fecha de la brecha</th><th>Datos expuestos</th><th>Severidad</th><th>Estado</th><th>Detectada</th><th>Alerta</th><th></th></tr>
@@ -21,7 +52,7 @@
     {% endfor %}
   </table>
   {% else %}
-  <p class="vacio">No se ha detectado ninguna exposición. Registra correos y lanza una consulta.</p>
+  <p class="vacio">No hay exposiciones que cumplan los filtros seleccionados.</p>
   {% endif %}
 </div>
 {% endblock %}

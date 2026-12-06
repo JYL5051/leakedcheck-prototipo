@@ -3,6 +3,7 @@ import re
 from functools import wraps
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from sqlalchemy import func
 
 from .models import Administrador, Correo, Dominio, Exposicion, HistorialEstado, db
 from .notifier import RECOMENDACIONES
@@ -34,7 +35,7 @@ def login():
             session["admin_usuario"] = admin.usuario
             siguiente = request.args.get("siguiente", "")
             return redirect(siguiente if siguiente.startswith("/") and not siguiente.startswith("//")
-                            else url_for("web.dominios"))
+                            else url_for("web.panel"))
         flash("Usuario o contraseña incorrectos.", "error")
     return render_template("login.html")
 
@@ -46,10 +47,27 @@ def logout():
     return redirect(url_for("web.login"))
 
 
+# --- Panel de inicio (RF-06) ------------------------------------------------
 @web.get("/")
 @login_requerido
-def inicio():
-    return redirect(url_for("web.dominios"))
+def panel():
+    """Resumen centralizado del estado de la monitorización."""
+    por_estado = dict(db.session.query(Exposicion.estado, func.count()).group_by(Exposicion.estado).all())
+    abiertas = Exposicion.query.filter(Exposicion.estado != "resuelta")
+    resumen = {
+        "dominios": Dominio.query.count(),
+        "correos": Correo.query.count(),
+        "correos_expuestos": db.session.query(func.count(func.distinct(Exposicion.correo_id)))
+                               .filter(Exposicion.estado != "resuelta").scalar(),
+        "abiertas": abiertas.count(),
+        "altas_abiertas": abiertas.filter(Exposicion.severidad == "alta").count(),
+        "pendientes": por_estado.get("pendiente", 0),
+        "en_curso": por_estado.get("en_curso", 0),
+        "resueltas": por_estado.get("resuelta", 0),
+        "ultima_consulta": db.session.query(func.max(Correo.ultima_consulta)).scalar(),
+    }
+    ultimas = Exposicion.query.order_by(Exposicion.detectada.desc(), Exposicion.id.desc()).limit(5).all()
+    return render_template("panel.html", r=resumen, ultimas=ultimas)
 
 
 # --- Dominios (RF-01) -------------------------------------------------------
@@ -154,8 +172,22 @@ def consultar_todo():
 @web.get("/exposiciones")
 @login_requerido
 def exposiciones():
-    lista = Exposicion.query.order_by(Exposicion.detectada.desc()).all()
-    return render_template("exposiciones.html", exposiciones=lista)
+    """Historial de exposiciones con filtros por estado, severidad, dominio y correo."""
+    filtros = {k: request.args.get(k, "").strip() for k in ("estado", "severidad", "dominio", "q")}
+    consulta = Exposicion.query.join(Correo)
+    if filtros["estado"] == "abiertas":
+        consulta = consulta.filter(Exposicion.estado != "resuelta")
+    elif filtros["estado"] in Exposicion.ESTADOS:
+        consulta = consulta.filter(Exposicion.estado == filtros["estado"])
+    if filtros["severidad"] in ("alta", "media", "baja"):
+        consulta = consulta.filter(Exposicion.severidad == filtros["severidad"])
+    if filtros["dominio"].isdigit():
+        consulta = consulta.filter(Correo.dominio_id == int(filtros["dominio"]))
+    if filtros["q"]:
+        consulta = consulta.filter(Correo.direccion.ilike(f"%{filtros['q']}%"))
+    lista = consulta.order_by(Exposicion.detectada.desc(), Exposicion.id.desc()).all()
+    return render_template("exposiciones.html", exposiciones=lista, filtros=filtros,
+                           dominios=Dominio.query.order_by(Dominio.nombre).all())
 
 
 # --- Gestión de incidencias (RF-06) -----------------------------------------

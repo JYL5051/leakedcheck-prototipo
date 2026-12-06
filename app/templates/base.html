@@ -28,7 +28,7 @@
     header button { background:rgba(255,255,255,.18); }
     .fila { display:flex; gap:.6rem; align-items:flex-end; }
     .fila > * { flex:1; }
-    .fila > button { flex:0 0 auto; }
+    .fila > button, .fila > a.boton { flex:0 0 auto; }
     .acciones { display:flex; gap:.4rem; flex-wrap:wrap; }
     .acciones form { margin:0; }
     .aviso { padding:.7rem 1rem; border-radius:6px; margin-bottom:1rem; }
@@ -38,6 +38,14 @@
     .sev-alta { background:var(--rojo); } .sev-media { background:var(--naranja); } .sev-baja { background:#6b7a8f; }
     .est-pendiente { background:var(--rojo); } .est-en_curso { background:var(--naranja); } .est-resuelta { background:var(--verde); }
     .vacio { color:#5b6475; font-style:italic; }
+    .cifras { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.2rem; }
+    .cifra { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:1rem 1.2rem; }
+    .cifra .num { font-size:2rem; font-weight:700; line-height:1.1; }
+    .cifra .txt { color:#5b6475; font-size:.9rem; }
+    .cifra.alerta { border-left:6px solid var(--rojo); }
+    .cifra.alerta .num { color:var(--rojo); }
+    .cifra.ok .num { color:var(--verde); }
+    select { padding:.45rem; border:1px solid var(--borde); border-radius:6px; font:inherit; width:100%; }
     footer { text-align:center; color:#5b6475; font-size:.85rem; margin:2rem 0; }
   </style>
 </head>
@@ -46,6 +54,7 @@
     <span class="marca">🔒 LeakedCheck</span>
     {% if admin_usuario %}
     <nav>
+      <a href="{{ url_for('web.panel') }}">Panel</a>
       <a href="{{ url_for('web.dominios') }}">Dominios y correos</a>
       <a href="{{ url_for('web.exposiciones') }}">Exposiciones</a>
       <form method="post" action="{{ url_for('web.consultar_todo') }}">
