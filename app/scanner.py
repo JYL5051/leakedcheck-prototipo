@@ -2,7 +2,8 @@
 
 Para cada correo: consulta a HIBP -> si hay límite de tasa (429), espera y
 reintenta -> por cada brecha, si no estaba registrada para ese correo, se
-registra como nueva exposición (RF-04).
+registra como nueva exposición (RF-04). Al terminar, se envía la alerta
+por correo con las exposiciones nuevas (RF-05).
 """
 import logging
 import time
@@ -13,6 +14,7 @@ from flask import current_app
 
 from .hibp import HIBPClient, RateLimitError, calcular_severidad
 from .models import Correo, Exposicion, db
+from .notifier import enviar_alertas_pendientes
 
 log = logging.getLogger(__name__)
 MAX_REINTENTOS = 5
@@ -25,11 +27,18 @@ class ResultadoConsulta:
     ya_registradas: int = 0
     reintentos: int = 0
     errores: int = 0
+    alertas_enviadas: int = 0
+    alerta_fallida: bool = False
 
     def resumen(self):
-        return (f"{self.consultados} correo(s) consultado(s): {self.nuevas} exposición(es) nueva(s), "
-                f"{self.ya_registradas} ya registrada(s), {self.reintentos} reintento(s) por límite de tasa, "
-                f"{self.errores} error(es).")
+        texto = (f"{self.consultados} correo(s) consultado(s): {self.nuevas} exposición(es) nueva(s), "
+                 f"{self.ya_registradas} ya registrada(s), {self.reintentos} reintento(s) por límite de tasa, "
+                 f"{self.errores} error(es).")
+        if self.alerta_fallida:
+            texto += " No se ha podido enviar la alerta por correo; se reintentará en la próxima consulta."
+        elif self.alertas_enviadas:
+            texto += f" Alerta enviada por correo con {self.alertas_enviadas} exposición(es)."
+        return texto
 
 
 def crear_cliente():
@@ -84,6 +93,13 @@ def consultar_correos(correos):
             db.session.rollback()
             resultado.errores += 1
             log.exception("Error al consultar %s", correo.direccion)
+
+    # Alerta por correo con las exposiciones nuevas y las que quedaron pendientes (RF-05)
+    enviadas = enviar_alertas_pendientes()
+    if enviadas is None:
+        resultado.alerta_fallida = True
+    else:
+        resultado.alertas_enviadas = enviadas
     return resultado
 
 
