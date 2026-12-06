@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}LeakedCheck{% endblock %} · LeakedCheck</title>
+  <style>
+    :root { --azul:#1f4e8c; --gris:#f4f6f9; --borde:#d9dee6; --rojo:#b3261e; --naranja:#c46a00; --verde:#2e7d32; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--gris); color:#1d2433; }
+    header { background:var(--azul); color:#fff; padding:.8rem 1.5rem; display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap; }
+    header .marca { font-weight:700; font-size:1.2rem; }
+    header nav { display:flex; gap:1rem; align-items:center; flex:1; flex-wrap:wrap; }
+    header a { color:#fff; text-decoration:none; }
+    header a:hover { text-decoration:underline; }
+    header form { margin:0; }
+    main { max-width:1100px; margin:1.5rem auto; padding:0 1rem; }
+    .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:1.2rem 1.4rem; margin-bottom:1.2rem; }
+    h1 { font-size:1.5rem; margin:0 0 1rem; }
+    h2 { font-size:1.15rem; margin:0 0 .8rem; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--borde); vertical-align:middle; }
+    th { background:#eef2f7; font-weight:600; font-size:.9rem; }
+    input[type=text], input[type=password], textarea { width:100%; padding:.5rem; border:1px solid var(--borde); border-radius:6px; font:inherit; }
+    button, .boton { background:var(--azul); color:#fff; border:0; border-radius:6px; padding:.45rem .9rem; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
+    button.secundario { background:#5b6475; }
+    button.peligro { background:var(--rojo); }
+    header button { background:rgba(255,255,255,.18); }
+    .fila { display:flex; gap:.6rem; align-items:flex-end; }
+    .fila > * { flex:1; }
+    .fila > button { flex:0 0 auto; }
+    .acciones { display:flex; gap:.4rem; flex-wrap:wrap; }
+    .acciones form { margin:0; }
+    .aviso { padding:.7rem 1rem; border-radius:6px; margin-bottom:1rem; }
+    .aviso.ok { background:#e6f4ea; border:1px solid #a8d5b0; }
+    .aviso.error { background:#fdecea; border:1px solid #f1b0ab; }
+    .etiqueta { display:inline-block; padding:.15rem .55rem; border-radius:999px; font-size:.8rem; font-weight:600; color:#fff; }
+    .sev-alta { background:var(--rojo); } .sev-media { background:var(--naranja); } .sev-baja { background:#6b7a8f; }
+    .est-pendiente { background:var(--rojo); } .est-en_curso { background:var(--naranja); } .est-resuelta { background:var(--verde); }
+    .vacio { color:#5b6475; font-style:italic; }
+    footer { text-align:center; color:#5b6475; font-size:.85rem; margin:2rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="marca">🔒 LeakedCheck</span>
+    {% if admin_usuario %}
+    <nav>
+      <a href="{{ url_for('web.dominios') }}">Dominios y correos</a>
+      <a href="{{ url_for('web.exposiciones') }}">Exposiciones</a>
+      <form method="post" action="{{ url_for('web.consultar_todo') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit">Consultar todo ahora</button>
+      </form>
+    </nav>
+    <form method="post" action="{{ url_for('web.logout') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button type="submit">Salir ({{ admin_usuario }})</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+      <div class="aviso {{ categoria }}">{{ mensaje }}</div>
+    {% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer>
+    Modo HIBP: <strong>{{ modo_hibp }}</strong>
+    {% if proxima_consulta %} · Próxima consulta automática: {{ proxima_consulta|fecha_hora }}{% endif %}
+    · Prototipo PGPI 2026-27 · Grupo 16
+  </footer>
+</body>
+</html>

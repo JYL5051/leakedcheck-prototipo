@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso{% endblock %}
+{% block contenido %}
+<div class="tarjeta" style="max-width:380px;margin:3rem auto;">
+  <h1>Acceso de administrador</h1>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <p><label>Usuario<br><input type="text" name="usuario" required autofocus></label></p>
+    <p><label>Contraseña<br><input type="password" name="password" required></label></p>
+    <button type="submit">Entrar</button>
+  </form>
+</div>
+{% endblock %}
