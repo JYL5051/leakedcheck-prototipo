@@ -5,7 +5,7 @@
 <div class="tarjeta">
   {% if exposiciones %}
   <table>
-    <tr><th>Correo</th><th>Brecha</th><th>Fecha de la brecha</th><th>Datos expuestos</th><th>Severidad</th><th>Detectada</th></tr>
+    <tr><th>Correo</th><th>Brecha</th><th>Fecha de la brecha</th><th>Datos expuestos</th><th>Severidad</th><th>Detectada</th><th>Alerta</th></tr>
     {% for e in exposiciones %}
     <tr>
       <td>{{ e.correo.direccion }}</td>
@@ -14,6 +14,7 @@
       <td>{{ e.datos_expuestos }}</td>
       <td><span class="etiqueta sev-{{ e.severidad }}">{{ e.severidad }}</span></td>
       <td>{{ e.detectada|fecha_hora }}</td>
+      <td>{% if e.alertada %}<span class="etiqueta est-resuelta">Enviada</span>{% else %}<span class="etiqueta est-pendiente">Pendiente</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </table>
