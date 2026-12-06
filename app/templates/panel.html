@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<h1>Panel de monitorización</h1>
+
+<div class="cifras">
+  <a class="cifra alerta" href="{{ url_for('web.exposiciones', estado='abiertas', severidad='alta') }}" style="text-decoration:none;color:inherit">
+    <div class="num">{{ r.altas_abiertas }}</div><div class="txt">Incidencias abiertas de severidad alta</div></a>
+  <a class="cifra" href="{{ url_for('web.exposiciones', estado='abiertas') }}" style="text-decoration:none;color:inherit">
+    <div class="num">{{ r.abiertas }}</div><div class="txt">Incidencias abiertas en total</div></a>
+  <div class="cifra"><div class="num">{{ r.correos_expuestos }}</div><div class="txt">Correos con incidencias abiertas</div></div>
+  <div class="cifra ok"><div class="num">{{ r.correos }}</div><div class="txt">Correos monitorizados en {{ r.dominios }} dominio(s)</div></div>
+</div>
+
+<div class="tarjeta">
+  <h2>Estado de las incidencias</h2>
+  <table>
+    <tr><th>Estado</th><th>Número</th><th></th></tr>
+    <tr><td><span class="etiqueta est-pendiente">Pendiente</span></td><td>{{ r.pendientes }}</td>
+        <td><a href="{{ url_for('web.exposiciones', estado='pendiente') }}">Ver</a></td></tr>
+    <tr><td><span class="etiqueta est-en_curso">En curso</span></td><td>{{ r.en_curso }}</td>
+        <td><a href="{{ url_for('web.exposiciones', estado='en_curso') }}">Ver</a></td></tr>
+    <tr><td><span class="etiqueta est-resuelta">Resuelta</span></td><td>{{ r.resueltas }}</td>
+        <td><a href="{{ url_for('web.exposiciones', estado='resuelta') }}">Ver</a></td></tr>
+  </table>
+</div>
+
+<div class="tarjeta">
+  <h2>Últimas exposiciones detectadas</h2>
+  {% if ultimas %}
+  <table>
+    <tr><th>Correo</th><th>Brecha</th><th>Severidad</th><th>Estado</th><th>Detectada</th><th></th></tr>
+    {% for e in ultimas %}
+    <tr>
+      <td>{{ e.correo.direccion }}</td>
+      <td>{{ e.brecha }}</td>
+      <td><span class="etiqueta sev-{{ e.severidad }}">{{ e.severidad }}</span></td>
+      <td><span class="etiqueta est-{{ e.estado }}">{{ {'pendiente':'Pendiente','en_curso':'En curso','resuelta':'Resuelta'}[e.estado] }}</span></td>
+      <td>{{ e.detectada|fecha_hora }}</td>
+      <td><a class="boton" href="{{ url_for('web.ver_exposicion', exposicion_id=e.id) }}">Gestionar</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="vacio">Todavía no se ha detectado ninguna exposición.</p>
+  {% endif %}
+</div>
+
+<div class="tarjeta">
+  <h2>Consultas</h2>
+  <p>Última consulta realizada: <strong>{{ r.ultima_consulta|fecha_hora }}</strong></p>
+  <p>Próxima consulta automática: <strong>{{ proxima_consulta|fecha_hora }}</strong></p>
+</div>
+{% endblock %}

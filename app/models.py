@@ -1,7 +1,8 @@
 """Modelo de datos de LeakedCheck (tablas de PostgreSQL).
 
 Corresponde a las entidades de datos de la Ficha de Proyecto:
-administradores, dominios, correos monitorizados y exposiciones (brechas detectadas).
+administradores, dominios, correos monitorizados y exposiciones (brechas detectadas),
+más el historial de cambios de estado de cada exposición.
 """
 from datetime import datetime, timezone
 
@@ -81,3 +82,24 @@ class Exposicion(db.Model):
     alertada = db.Column(db.Boolean, nullable=False, default=False)  # se usa en el incremento 2
 
     correo = db.relationship("Correo", back_populates="exposiciones")
+    historial = db.relationship("HistorialEstado", back_populates="exposicion",
+                                cascade="all, delete-orphan",
+                                order_by="HistorialEstado.fecha.desc()")
+
+
+class HistorialEstado(db.Model):
+    """Registro de cada cambio de estado de una exposición (RF-06).
+
+    Permite auditar quién cambió el estado de una incidencia, cuándo y por qué.
+    """
+    __tablename__ = "historial_estados"
+
+    id = db.Column(db.Integer, primary_key=True)
+    exposicion_id = db.Column(db.Integer, db.ForeignKey("exposiciones.id"), nullable=False)
+    estado_anterior = db.Column(db.String(20), nullable=False)
+    estado_nuevo = db.Column(db.String(20), nullable=False)
+    comentario = db.Column(db.Text, nullable=False, default="")
+    administrador = db.Column(db.String(80), nullable=False)
+    fecha = db.Column(db.DateTime(timezone=True), default=ahora)
+
+    exposicion = db.relationship("Exposicion", back_populates="historial")
